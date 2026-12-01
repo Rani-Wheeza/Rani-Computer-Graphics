@@ -4,77 +4,114 @@ using System.Collections.Generic;
 using Unity.AI.Navigation.LowLevel;
 using Unity.VisualScripting;
 using UnityEngine;
+using static UnityEditor.Rendering.CameraUI;
 
 public class Graphic_Pipeline : MonoBehaviour
 {
+    Texture2D screen;
+    public GameObject screenGo;
+    float spin = 0f;
+    
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
+        screen = new Texture2D(1024, 1024);
+
         Model myModel = new Model();
-        myModel.CreateUnityGameObject();
+        //myModel.CreateUnityGameObject();
 
         List<Vector4> verts = Homog(myModel.vertices);
-
+        print("Verts");
         Display(verts);
-
-        //SingleAterMOT
-
-
+              
         // First Transformation
 
         // Rotation by - 25 degrees about (-2,1,1).normalized
 
         Vector3 axis = (new Vector3(-2, 1, 1)).normalized;
 
-        Matrix4x4 rotationMatrix = Matrix4x4.TRS(
-            Vector3.zero,
-            Quaternion.AngleAxis(-25, axis),
-            Vector3.one);
-
+        Matrix4x4 rotationMatrix = Matrix4x4.TRS( Vector3.zero, Quaternion.AngleAxis(-25, axis), Vector3.one);
+        print("Rotation Matrix");
         Display(rotationMatrix);
 
         List<Vector4> imageAfterRotation = MatrixTransform(rotationMatrix, verts);
-
+        print("Image After Rotation");
         Display(imageAfterRotation);
 
 
         // 2nd Transformation Scale be (4,1,1)
 
-        Matrix4x4 scaleMatrix = Matrix4x4.TRS(
-            Vector3.zero, Quaternion.identity,
-            new Vector3(4, 1, 1));
+        Matrix4x4 scaleMatrix = Matrix4x4.TRS( Vector3.zero, Quaternion.identity, new Vector3(4, 1, 1));
 
-
+        print("Scale Matrix");
         Display(scaleMatrix);
 
-        List<Vector4> imageAftertheScale =
-            MatrixTransform(scaleMatrix, imageAfterRotation);
-
+        List<Vector4> imageAftertheScale = MatrixTransform(scaleMatrix, imageAfterRotation);
+        print("Image After Scale");
         Display(imageAftertheScale);
 
-
-        Matrix4x4 traslationMatrix = Matrix4x4.TRS(
-            new Vector3(0, -3, 2),
-            Quaternion.identity,
-            Vector3.one);
-
+        //3rd Transformation Translation by (0,-3,2)
+        Matrix4x4 traslationMatrix = Matrix4x4.TRS(new Vector3(0, -3, 2), Quaternion.identity, Vector3.one);        
+        print("Translation Matrix");
         Display(traslationMatrix);
 
         List<Vector4> imageAfterTranslation = MatrixTransform(traslationMatrix, imageAftertheScale);
-
+        print("Image After Translation");
         Display(imageAfterTranslation);
 
         //Single Matix
 
         Matrix4x4 singleMOT = traslationMatrix * scaleMatrix * rotationMatrix;
-
+        print("Single Matrix");
         Display(singleMOT);
-        List<Vector4> singleAfterMOT = MatrixTransform(singleMOT, verts);
 
+        List<Vector4> singleAfterMOT = MatrixTransform(singleMOT, verts);
+        print("Image After Single Matrix");
         Display(singleAfterMOT);
 
+        //Camera position
+        Vector3 camPosition = new Vector3(23, 1, 48);
+        Vector3 camLookAt = new Vector3(-2, 3, 4);
+        Vector3 camUp = new Vector3(-1, -2, 21).normalized;
+
+        //LookAt Matrix
+        Matrix4x4 lookAtMatrix = Matrix4x4.LookAt(camPosition, camLookAt, camUp);
+        print("Looking at");
+        Display(lookAtMatrix);
+
+        //Image after looking at
+        List<Vector4> imageAfterLookAtMatrix = MatrixTransform(lookAtMatrix, imageAfterTranslation);
+        print("After Looking at");
+        Display(imageAfterLookAtMatrix);
+
+        ///Projection on to plane
+        ///
+        //Perspective Matrix
+        Matrix4x4 perspectiveMatrix = Matrix4x4.Perspective(100, 1, 1, 1000);
+        print("Perspective Matrix");
+        Display(perspectiveMatrix);
+
+        //Image after perspective
+        List<Vector4> imageAfterPerspective = MatrixTransform(perspectiveMatrix, imageAfterLookAtMatrix);
+        print("Image After Perspective");
+        Display(imageAfterPerspective);
+
+        //Everything Matrix
+        Matrix4x4 everythingMatrix = perspectiveMatrix * lookAtMatrix * singleMOT;
+        print("Everything Matrix");
+        Display(everythingMatrix);
+
+        //Image after everything
+        List<Vector4> imageAfterEverything = MatrixTransform(everythingMatrix, verts);
+        print("Image After Everything");
+        Display(imageAfterEverything);
+
+        //Image after dividing by Z
+        print("!!!! Verts Divided by Z !!!!");
+        Display(VertsDividedByZ(imageAfterEverything));
 
         //Test OutCode class
+        print("Testing OutCodes");
         OutCode o1 = new OutCode(new Vector2(2f, 2f));//1001
         print(o1.ToString());
 
@@ -151,6 +188,19 @@ public class Graphic_Pipeline : MonoBehaviour
         }
         else print("Rejected");
 
+
+        Draw(bresh(new Vector2Int(0, 0), new Vector2Int(512, 512)));
+        screenGo.GetComponent<Renderer>().material.mainTexture = screen;
+        screen.Apply();
+
+    }
+
+    private void Draw(List<Vector2Int> vector2Ints)
+    {
+        foreach (Vector2Int v in vector2Ints)
+        {
+            screen.SetPixel(v.x, v.y, Color.red);
+        }
     }
 
     private List<Vector4> Homog(List<Vector3> vertices)
@@ -158,7 +208,9 @@ public class Graphic_Pipeline : MonoBehaviour
         List<Vector4> result = new List<Vector4>();
 
         foreach (Vector3 v in vertices)
-        { result.Add(new Vector4(v.x, v.y, v.z, 1f)); }
+        { 
+            result.Add(new Vector4(v.x, v.y, v.z, 1f)); 
+        }
 
         return result;
     }
@@ -270,8 +322,19 @@ public class Graphic_Pipeline : MonoBehaviour
 
     }
 
-    //This is what am working on for rasterization of lines using Bresenham's algorithm
-    /*List<Vector2Int> bresh(Vector2Int start, Vector2Int end)
+    private List<Vector4> VertsDividedByZ(List<Vector4> verts)
+    {
+        List<Vector4> vertsDivided = new List<Vector4>();
+        foreach (Vector4 v in verts)
+        {
+            vertsDivided.Add(new Vector3(v.x / v.z, v.y / v.z, v.z));
+        }
+
+        return vertsDivided;
+    }
+
+    
+    List<Vector2Int> bresh(Vector2Int start, Vector2Int end)
     {
         
         List<Vector2Int> result = new List<Vector2Int>();
@@ -284,7 +347,7 @@ public class Graphic_Pipeline : MonoBehaviour
 
         if(dy < 0)
         {
-            return nvey(bresh(nvey(start), nvey(end)));
+            return negy(bresh(negy(start), negy(end)));
         }
 
         if(dy > dx)
@@ -292,64 +355,141 @@ public class Graphic_Pipeline : MonoBehaviour
             return SwapXY(bresh(SwapXY(start), SwapXY(end)));
         }
 
+        int D = dy - dx;
 
+        int N = 2 * D;
 
+        int P = 2 * dy;
 
+        int P0 = P - dx;
+
+        result.Add(new Vector2Int(start.x, start.y));
+        while (start.x != end.x)
+        {
+            start.x++;
+
+            if (P0 < 0)
+            {
+                P0 += P;
+            }
+
+            else
+            {
+                start.y++;
+                P0 += N;
+            }
+
+            result.Add(new Vector2Int(start.x, start.y));
+        }
 
         return result;
     }
 
     private List<Vector2Int> SwapXY(List<Vector2Int> vector2Ints)
     {
-        throw new NotImplementedException();
-    }
+        List<Vector2Int> swapList = new List<Vector2Int>();
 
-    private Vector2Int nvey(Vector2Int start)
-    {
-        throw new NotImplementedException();
-    }*/
-
-
-    //This is a duplicate with previous work
-    /*List<Vector2Int> bresh(Vector2Int start, Vector2Int end)
-    {
-        int x = start.x;
-        int y = start.y;
-
-        List<Vector2Int> result = new List<Vector2Int>();
-        int dx = end.x - start.x; int dy = end.y - start.y;
-        int nve = 2 * (dy - dx);
-        int pve = 2 * dy;
-        int p0 = 2 * dy - dx;
-
-        for (int i = 0; i <= dx; i++)
+        foreach (var v in vector2Ints)
         {
-            result.Add(new Vector2Int(x, y));
-
-            x++;
-
-            if (p0 < 0)
-            {
-                p0 += 2 * dy;
-            }
-            else
-            {
-                y++;
-                p0 += 2 * (dy - dx);
-            }
+            swapList.Add(SwapXY(v));
         }
 
+        return swapList;
+    }
 
-        return result;
-    }*/
-
-    // Update is called once per frame
-    void Update()
+    public Vector2Int SwapXY(Vector2Int v)
     {
+        return new Vector2Int(v.y, v.x);
+    }
 
+    private List<Vector2Int> negy(List<Vector2Int> vector2Ints)
+    {
+        List<Vector2Int> negativeList = new List<Vector2Int>();
+
+        foreach (var v in vector2Ints)
+        {
+            negativeList.Add(negy(v));
+        }
+
+        return negativeList;
+    }
+
+    private Vector2Int negy(Vector2Int v)
+    {
+        return new Vector2Int(v.x, -v.y);
     }
 
 
+
+    // Update is called once per frame
+    public void Update()
+    {
+
+        if (screen != null)
+        {
+            Destroy(screen);
+        }           
+        
+        screen = new Texture2D(1024, 1024);
+
+        Model myModel = new Model();
+        // myModel.CreateUnityGameObject();
+
+        List<Vector4> verts = Homog(myModel.vertices);
+
+        //Used to make the letter rotate
+
+        spin++;
+        Matrix4x4 translationMatrix = Matrix4x4.TRS(new Vector3(0, 0, 4), Quaternion.identity, Vector3.one);//for roattion only change 2 at a time but can change any
+
+        Matrix4x4 world = Matrix4x4.TRS(new Vector3(0, 0, 0), Quaternion.AngleAxis(spin, (new Vector3(0, 0, 1)).normalized), Vector3.one) * translationMatrix; //only change axis using z value
+
+        Matrix4x4 view = Matrix4x4.LookAt(Vector3.zero, new Vector3(0, 0, 4), Vector3.up);
+
+        Matrix4x4 proj = Matrix4x4.Perspective(90, 1, 1, 1000);
+
+
+        Matrix4x4 supermatrix = proj * view * world;
+
+        List<Vector4> pts = MatrixTransform(supermatrix, verts);
+
+        List<Vector4> projpts = VertsDividedByZ(pts);
+
+        List<Vector2Int> pixelPts = convertTo2D(projpts);
+
+        foreach (Vector3Int face in myModel.faces)
+        {
+            Vector2Int v1 = pixelPts[face.x];
+            Vector2Int v2 = pixelPts[face.y];
+            Vector2Int v3 = pixelPts[face.z];
+
+
+            Draw(bresh(v1, v2));
+
+            Draw(bresh(v2, v3));
+            Draw(bresh(v3, v1));
+
+        }
+                
+        screenGo.GetComponent<Renderer>().material.mainTexture = screen;
+        screen.Apply();
+
+    }
+      
+
+    private List<Vector2Int> convertTo2D(List<Vector4> projpts)
+    {
+        List<Vector2Int> hold = new List<Vector2Int>();
+
+        foreach (Vector4 p in projpts)
+
+            hold.Add(new Vector2Int(Mathf.RoundToInt((p.x - 1) * 1023 / 2), Mathf.RoundToInt((p.y - 1) * 1023 / 2)));
+
+        return hold;
+    }
 }
+
+
+
 
 
