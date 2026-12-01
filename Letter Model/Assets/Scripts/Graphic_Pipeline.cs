@@ -440,7 +440,7 @@ public class Graphic_Pipeline : MonoBehaviour
         //Used to make the letter rotate
 
         spin++;
-        Matrix4x4 translationMatrix = Matrix4x4.TRS(new Vector3(0, 0, 4), Quaternion.identity, Vector3.one);//for roattion only change 2 at a time but can change any
+        Matrix4x4 translationMatrix = Matrix4x4.TRS(new Vector3(0, 2, 4), Quaternion.identity, Vector3.one);//for roattion only change 2 at a time but can change any
 
         Matrix4x4 world = Matrix4x4.TRS(new Vector3(0, 0, 0), Quaternion.AngleAxis(spin, (new Vector3(0, 0, 1)).normalized), Vector3.one) * translationMatrix; //only change axis using z value
 
@@ -469,6 +469,20 @@ public class Graphic_Pipeline : MonoBehaviour
             Draw(bresh(v2, v3));
             Draw(bresh(v3, v1));
 
+
+            /*Vector2 start1 = new Vector2(projpts[face.x].x, projpts[face.x].y);
+            Vector2 end1 = new Vector2(projpts[face.y].x, projpts[face.y].y);
+
+            Vector2 start2 = new Vector2(projpts[face.y].x, projpts[face.y].y);
+            Vector2 end2 = new Vector2(projpts[face.z].x, projpts[face.z].y);
+
+            Vector2 start3 = new Vector2(projpts[face.z].x, projpts[face.z].y);
+            Vector2 end3 = new Vector2(projpts[face.x].x, projpts[face.x].y);
+
+            clipProcess(ref start1, ref end1);
+            clipProcess(ref start2, ref end2);
+            clipProcess(ref start3, ref end3);*/
+
         }
                 
         screenGo.GetComponent<Renderer>().material.mainTexture = screen;
@@ -487,6 +501,31 @@ public class Graphic_Pipeline : MonoBehaviour
 
         return hold;
     }
+
+    /*private Vector2Int pixelize(Vector2 start)
+    {
+        return new Vector2Int((int)Math.Round((start.x + 1)*1023 / 2, 0), (int)Math.Round((start.y + 1) * 1023 / 2));
+    }
+
+    private void OnDestroy()
+    {
+        if(screen != null)
+        {
+            Destroy(screen);
+        }
+    }
+
+    private void clipProcess(ref Vector2 start, ref Vector2 end)
+    {
+        if (LineClip(ref start, ref end))
+        {
+            Vector2Int s_p = pixelize(start);
+            Vector2Int e_p = pixelize(end);
+
+            Draw(bresh(s_p, e_p));
+        }
+
+    }*/
 }
 
 
