@@ -59,8 +59,8 @@ public class Model
         texture_coordinates.Add(new Vector2(804, 375));//15
         texture_coordinates.Add(new Vector2(116, 472));//16
         texture_coordinates.Add(new Vector2(413, 472));//17
-        texture_coordinates.Add(new Vector2(117, 530));//18
-        texture_coordinates.Add(new Vector2(413, 530));//19
+        texture_coordinates.Add(new Vector2(117, 518));//18
+        texture_coordinates.Add(new Vector2(408, 518));//19
         texture_coordinates.Add(new Vector2(101, 553));//20
         texture_coordinates.Add(new Vector2(412, 553));//21
         texture_coordinates.Add(new Vector2(101, 618));//22
@@ -69,6 +69,14 @@ public class Model
         texture_coordinates.Add(new Vector2(409, 635));//25
         texture_coordinates.Add(new Vector2(272, 679));//26
         texture_coordinates.Add(new Vector2(409, 679));//27
+        texture_coordinates.Add(new Vector2(55, 753));//28
+        texture_coordinates.Add(new Vector2(100, 753));//29
+        texture_coordinates.Add(new Vector2(55, 968));//30
+        texture_coordinates.Add(new Vector2(100, 968));//31
+        texture_coordinates.Add(new Vector2(189, 756));//32
+        texture_coordinates.Add(new Vector2(237, 756));//33
+        texture_coordinates.Add(new Vector2(189, 970));//34
+        texture_coordinates.Add(new Vector2(237, 970));//35
     }
 
     private void addfaces()
@@ -158,10 +166,11 @@ public class Model
 
     }
 
-    public GameObject CreateUnityGameObject()
+    public GameObject CreateUnityGameObject(Material material)
     {
         Mesh mesh = new Mesh();
-        GameObject newGO = new GameObject();
+        mesh.name = "Letter Z";
+        GameObject newGO = new GameObject("Letter Z");
 
         MeshFilter mesh_filter = newGO.AddComponent<MeshFilter>();
         MeshRenderer mesh_renderer = newGO.AddComponent<MeshRenderer>();
@@ -187,8 +196,12 @@ public class Model
         mesh.vertices = coords.ToArray();
         mesh.triangles = dummy_indices.ToArray();
         mesh.uv = text_coords.ToArray();
-        mesh.normals = normalz.ToArray();
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        //mesh.normals = normalz.ToArray();
         mesh_filter.mesh = mesh;
+
+        mesh_renderer.material = material;
 
         return newGO;
     }

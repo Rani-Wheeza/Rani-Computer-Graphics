@@ -11,7 +11,17 @@ public class Graphic_Pipeline : MonoBehaviour
     Texture2D screen;
     public GameObject screenGo;
     float spin = 0f;
-    
+
+    //I want to attach the texture to the letter without having to constantly drag it on in game mode
+    [Header("Textured letter")]
+    public Material letterMaterial;
+    public Texture2D letterTexture; //used incase no material is set
+    public Vector3 letterPosition = new Vector3 (0, 0, 3); // to be positioned infront of screen
+    public float letterScale = 0.6f;
+    public bool spinLetter = true;
+    public float letterSpinSpeed = 30f;
+    GameObject letterGo;
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
@@ -19,6 +29,10 @@ public class Graphic_Pipeline : MonoBehaviour
 
         Model myModel = new Model();
         //myModel.CreateUnityGameObject();
+
+        letterGo = myModel.CreateUnityGameObject(GetLetterMaterial());
+        letterGo.transform.position = letterPosition;
+        letterGo.transform.localScale = Vector3.one * letterScale;
 
         List<Vector4> verts = Homog(myModel.vertices);
         print("Verts");
@@ -87,7 +101,7 @@ public class Graphic_Pipeline : MonoBehaviour
         ///Projection on to plane
         ///
         //Perspective Matrix
-        Matrix4x4 perspectiveMatrix = Matrix4x4.Perspective(100, 1, 1, 1000);
+        Matrix4x4 perspectiveMatrix = Matrix4x4.Perspective(90, 1, 1, 1000);// changed from 100 to 90 because we have the z = -1 and 45 degrees = 1
         print("Perspective Matrix");
         Display(perspectiveMatrix);
 
@@ -105,6 +119,19 @@ public class Graphic_Pipeline : MonoBehaviour
         List<Vector4> imageAfterEverything = MatrixTransform(everythingMatrix, verts);
         print("Image After Everything");
         Display(imageAfterEverything);
+
+        //Projection by hand
+        //lands on plane z = -1
+        print("Projection by hand");
+        Display(ProjectByHand(imageAfterLookAtMatrix));
+
+        //Final image using the projection matrix: divided by W
+        print("Final image (projection matrix, divided by W)");
+        Display(DivideByW(imageAfterPerspective));
+
+        //Final image using the single everything matrix: divided by W
+        print("Final image (everything matrix, divided by W)");
+        Display(DivideByW(imageAfterEverything));
 
         //Image after dividing by Z
         print("!!!! Verts Divided by Z !!!!");
@@ -193,6 +220,32 @@ public class Graphic_Pipeline : MonoBehaviour
         screenGo.GetComponent<Renderer>().material.mainTexture = screen;
         screen.Apply();
 
+    }
+       
+
+    //Uses attached material
+    private Material GetLetterMaterial()
+    {
+        if(letterMaterial == null)
+        {
+            return letterMaterial;
+        }
+
+        Debug.LogWarning("Letter Material is empty");
+
+        Shader shader = Shader.Find("Render lit");
+        if (shader != null) 
+        {
+            shader = Shader.Find("Render unlit");
+        }
+
+        Material m = new Material(shader);
+        if(letterTexture != null)
+        {
+            m.SetTexture("_BaseMap", letterTexture);
+        }
+                        
+        return m;
     }
 
     private void Draw(List<Vector2Int> vector2Ints)
@@ -322,6 +375,29 @@ public class Graphic_Pipeline : MonoBehaviour
 
     }
 
+    private List<Vector4> ProjectByHand(List<Vector4> verts)
+    {
+        List<Vector4> hold = new List<Vector4>();
+
+        foreach (Vector4 v in verts) 
+        {
+            float t = -1f / v.z; //how far along the line to reach z = -1
+            hold.Add(new Vector4(v.x * t, v.y * t, -1f, 1f));
+        }
+        return hold;
+    }
+
+    private List<Vector4> DivideByW(List<Vector4> verts)
+    {
+        List<Vector4> hold = new List<Vector4>();
+
+        foreach (Vector4 v in verts)
+        {
+            hold.Add(new Vector4(v.x / v.w, v.y / v.w, v.z/ v.w, 1f));
+        }
+        return hold;
+    }      
+
     private List<Vector4> VertsDividedByZ(List<Vector4> verts)
     {
         List<Vector4> vertsDivided = new List<Vector4>();
@@ -332,7 +408,6 @@ public class Graphic_Pipeline : MonoBehaviour
 
         return vertsDivided;
     }
-
     
     List<Vector2Int> bresh(Vector2Int start, Vector2Int end)
     {
@@ -424,6 +499,12 @@ public class Graphic_Pipeline : MonoBehaviour
     // Update is called once per frame
     public void Update()
     {
+        //To slow down the rotaion of the letter
+        /*if (spinLetter && letterGo != null) 
+        {
+            letterGo.transform.Rotate(0f, letterSpinSpeed * Time.deltaTime, 0f, Space.World);
+        }*/
+
 
         if (screen != null)
         {
@@ -437,7 +518,7 @@ public class Graphic_Pipeline : MonoBehaviour
 
         List<Vector4> verts = Homog(myModel.vertices);
 
-        //Used to make the letter rotate
+        //Used to make the letter rotate at diffrent axises
 
         spin++;
         Matrix4x4 translationMatrix = Matrix4x4.TRS(new Vector3(0, 2, 4), Quaternion.identity, Vector3.one);//for roattion only change 2 at a time but can change any
@@ -470,7 +551,7 @@ public class Graphic_Pipeline : MonoBehaviour
             Draw(bresh(v3, v1));
 
 
-            /*Vector2 start1 = new Vector2(projpts[face.x].x, projpts[face.x].y);
+            Vector2 start1 = new Vector2(projpts[face.x].x, projpts[face.x].y);
             Vector2 end1 = new Vector2(projpts[face.y].x, projpts[face.y].y);
 
             Vector2 start2 = new Vector2(projpts[face.y].x, projpts[face.y].y);
@@ -479,9 +560,9 @@ public class Graphic_Pipeline : MonoBehaviour
             Vector2 start3 = new Vector2(projpts[face.z].x, projpts[face.z].y);
             Vector2 end3 = new Vector2(projpts[face.x].x, projpts[face.x].y);
 
-            clipProcess(ref start1, ref end1);
-            clipProcess(ref start2, ref end2);
-            clipProcess(ref start3, ref end3);*/
+            clipingProcess(ref start1, ref end1);
+            clipingProcess(ref start2, ref end2);
+            clipingProcess(ref start3, ref end3);
 
         }
                 
@@ -502,7 +583,7 @@ public class Graphic_Pipeline : MonoBehaviour
         return hold;
     }
 
-    /*private Vector2Int pixelize(Vector2 start)
+    private Vector2Int pixelize(Vector2 start)
     {
         return new Vector2Int((int)Math.Round((start.x + 1)*1023 / 2, 0), (int)Math.Round((start.y + 1) * 1023 / 2));
     }
@@ -515,17 +596,17 @@ public class Graphic_Pipeline : MonoBehaviour
         }
     }
 
-    private void clipProcess(ref Vector2 start, ref Vector2 end)
+    private void clipingProcess(ref Vector2 start, ref Vector2 end)
     {
-        if (LineClip(ref start, ref end))
+        if (LineClipping(ref start, ref end))
         {
-            Vector2Int s_p = pixelize(start);
-            Vector2Int e_p = pixelize(end);
+            Vector2Int start_p = pixelize(start);
+            Vector2Int end_p = pixelize(end);
 
-            Draw(bresh(s_p, e_p));
+            Draw(bresh(start_p, end_p));
         }
 
-    }*/
+    }
 }
 
 

@@ -149,6 +149,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   screenGo: {fileID: 1256013860}
+  letterMaterial: {fileID: 2100000, guid: daaa8d3edccaac24cb2a442668d328bd, type: 2}
+  letterTexture: {fileID: 0}
+  letterPosition: {x: 0, y: 0, z: 3}
+  letterScale: 0.6
+  spinLetter: 1
+  letterSpinSpeed: 30
 --- !u!224 &104564161
 RectTransform:
   m_ObjectHideFlags: 0
