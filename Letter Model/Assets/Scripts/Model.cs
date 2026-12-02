@@ -94,16 +94,16 @@ public class Model
         faces.Add(new Vector3Int(6, 15, 7)); texture_index_list.Add(new Vector3Int(16, 19,17));// 13
 
         //Top Faces
-        faces.Add(new Vector3Int(0, 1, 8)); texture_index_list.Add(new Vector3Int(20,22,23)); // 14
-        faces.Add(new Vector3Int(8, 1, 9)); texture_index_list.Add(new Vector3Int(20,23,21));// 15
+        faces.Add(new Vector3Int(0, 1, 8)); texture_index_list.Add(new Vector3Int(22, 23, 20)); // 14
+        faces.Add(new Vector3Int(8, 1, 9)); texture_index_list.Add(new Vector3Int(20, 23, 21));// 15
 
         //Side Back Face
-        faces.Add(new Vector3Int(1, 4, 12)); texture_index_list.Add(new Vector3Int(23,16,18));//16
-        faces.Add(new Vector3Int(1, 12, 9)); texture_index_list.Add(new Vector3Int(23,18,21));//17
+        faces.Add(new Vector3Int(1, 4, 12)); texture_index_list.Add(new Vector3Int(20, 21, 23));//16
+        faces.Add(new Vector3Int(1, 12, 9)); texture_index_list.Add(new Vector3Int(20, 23, 22));//17
 
         //Side Front Face
-        faces.Add(new Vector3Int(11, 14, 6)); texture_index_list.Add(new Vector3Int(21,18,16));//18
-        faces.Add(new Vector3Int(11, 6, 3)); texture_index_list.Add(new Vector3Int(21,16,23));//19
+        faces.Add(new Vector3Int(11, 14, 6)); texture_index_list.Add(new Vector3Int(22, 23, 21));//18
+        faces.Add(new Vector3Int(11, 6, 3)); texture_index_list.Add(new Vector3Int(22, 21, 20));//19
 
         //Bottom cover Face
         faces.Add(new Vector3Int(2, 10, 11)); texture_index_list.Add(new Vector3Int(20, 22, 23));//20
