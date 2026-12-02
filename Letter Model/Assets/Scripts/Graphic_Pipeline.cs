@@ -248,6 +248,29 @@ public class Graphic_Pipeline : MonoBehaviour
         return m;
     }
 
+    //This is to reeplace the one above incase i can't get the error sorted.
+    //This would make it look for the texture fill incase there is nothing in put
+/*    private Material GetLetterMaterial()
+{
+    if (letterMaterial != null)
+        return letterMaterial;
+
+#if UNITY_EDITOR
+    // Slot is empty: load the material straight from the project
+    letterMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(
+        "Assets/Materials/Texture with colour.mat");
+    if (letterMaterial != null)
+        return letterMaterial;
+#endif
+
+    // Last resort: copy the screen's material (it already works) and put the texture on it
+    Debug.LogWarning("Letter Material is empty on " + gameObject.name, this);
+    Material m = new Material(screenGo.GetComponent<Renderer>().sharedMaterial);
+    if (letterTexture != null)
+        m.mainTexture = letterTexture;
+    return m;
+}*/
+
     private void Draw(List<Vector2Int> vector2Ints)
     {
         foreach (Vector2Int v in vector2Ints)
@@ -536,9 +559,10 @@ public class Graphic_Pipeline : MonoBehaviour
 
         List<Vector4> projpts = VertsDividedByZ(pts);
 
-        List<Vector2Int> pixelPts = convertTo2D(projpts);
+        //List<Vector2Int> pixelPts = convertTo2D(projpts);//No longer needed
 
-        foreach (Vector3Int face in myModel.faces)
+        //This is the old longer version
+        /*foreach (Vector3Int face in myModel.faces)
         {
             Vector2Int v1 = pixelPts[face.x];
             Vector2Int v2 = pixelPts[face.y];
@@ -564,7 +588,28 @@ public class Graphic_Pipeline : MonoBehaviour
             clipingProcess(ref start2, ref end2);
             clipingProcess(ref start3, ref end3);
 
+        }*/
+
+
+        foreach (Vector3Int face in myModel.faces)
+        {
+            DrawClippedLine(projpts[face.x], projpts[face.y]);
+            DrawClippedLine(projpts[face.y], projpts[face.z]);
+            DrawClippedLine(projpts[face.z], projpts[face.x]);
         }
+
+        //neighbouring triangles share edges, so the loop draws each shared edge twice. 
+        //If you want to draw each one once, collect the edges first
+
+        /*HashSet<Vector2Int> edges = new HashSet<Vector2Int>();
+foreach (Vector3Int f in myModel.faces)
+{
+    edges.Add(new Vector2Int(Mathf.Min(f.x, f.y), Mathf.Max(f.x, f.y)));
+    edges.Add(new Vector2Int(Mathf.Min(f.y, f.z), Mathf.Max(f.y, f.z)));
+    edges.Add(new Vector2Int(Mathf.Min(f.z, f.x), Mathf.Max(f.z, f.x)));
+}
+foreach (Vector2Int e in edges)
+    DrawClippedLine(projpts[e.x], projpts[e.y]);*/
                 
         screenGo.GetComponent<Renderer>().material.mainTexture = screen;
         screen.Apply();
@@ -583,7 +628,27 @@ public class Graphic_Pipeline : MonoBehaviour
         return hold;
     }
 
-    private Vector2Int pixelize(Vector2 start)
+    // Clip one edge to the viewport, then convert to pixels and draw it
+private void DrawClippedLine(Vector4 a, Vector4 b)
+{
+    // Copies, so clipping doesn't change the original points
+    Vector2 start = new Vector2(a.x, a.y);
+    Vector2 end = new Vector2(b.x, b.y);
+
+    if (LineClipping(ref start, ref end))          // false = line is fully off-screen
+        Draw(bresh(pixelize(start), pixelize(end)));
+}
+
+// -1..1 viewport -> 0..1023 pixels
+private Vector2Int pixelize(Vector2 p)
+{
+    return new Vector2Int(Mathf.RoundToInt((p.x + 1) * 1023 / 2),
+                          Mathf.RoundToInt((p.y + 1) * 1023 / 2));
+}
+
+    //Old work
+
+    /*private Vector2Int pixelize(Vector2 start)
     {
         return new Vector2Int((int)Math.Round((start.x + 1)*1023 / 2, 0), (int)Math.Round((start.y + 1) * 1023 / 2));
     }
@@ -606,7 +671,7 @@ public class Graphic_Pipeline : MonoBehaviour
             Draw(bresh(start_p, end_p));
         }
 
-    }
+    }*/
 }
 
 
